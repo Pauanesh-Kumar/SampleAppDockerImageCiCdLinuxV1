@@ -1,0 +1,22 @@
+[Sat 12/20/2025 10:47:18.84] --------whoami-------- 
+nt authority\network service
+[Sat 12/20/2025 10:47:18.88] --------whoami-------- 
+[Sat 12/20/2025 10:47:18.90] Waiting for Runner.Listener.exe (37276) to complete 
+Runner.Listener.exe          37276 Services                   0     61,188 K
+[Sat 12/20/2025 10:47:19.14] Process 37276 still running, check again after 1 second. 
+Runner.Listener.exe          37276 Services                   0     62,156 K
+[Sat 12/20/2025 10:47:20.33] Process 37276 still running, check again after 1 second. 
+[Sat 12/20/2025 10:47:21.55] Process 37276 finished running 
+[Sat 12/20/2025 10:47:21.55] Sleep 1 more second to make sure process exited 
+[Sat 12/20/2025 10:47:22.59] Re-organize folders 
+11/29/2025  10:47 AM    <JUNCTION>     bin [E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\bin.2.329.0]
+[Sat 12/20/2025 10:47:22.66] Delete existing junction bin folder 
+11/29/2025  10:47 AM    <JUNCTION>     externals [E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\externals.2.329.0]
+[Sat 12/20/2025 10:47:22.72] Delete existing junction externals folder 
+[Sat 12/20/2025 10:47:22.77] Create junction bin folder 
+Junction created for E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\bin <<===>> E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\bin.2.330.0
+[Sat 12/20/2025 10:47:22.79] Create junction externals folder 
+Junction created for E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\externals <<===>> E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\externals.2.330.0
+[Sat 12/20/2025 10:47:22.83] Update succeed 
+[Sat 12/20/2025 10:47:22.85] update.finished file creation succeed 
+[Sat 12/20/2025 10:47:22.88] Rename "E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\_diag\SelfUpdate-20251220-051718.log" to be "E:\Visual Studio 2022 projects and Apps\SampleAppDockerImageCiCdLinuxV1\actions-runner\_diag\SelfUpdate-20251220-051718.log.succeed" 
