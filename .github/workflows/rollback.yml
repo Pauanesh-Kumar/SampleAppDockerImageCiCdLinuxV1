@@ -17,6 +17,7 @@ jobs:
           $portMapping = if ($env:APP_HOST_PORT) { "${env:APP_HOST_PORT}:8080" } else { "8080" }
           docker run -d --name sampleapp -p $portMapping pavnesht24/sampleappdockerimagecicdlinuxv1:previous
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $hostPort = docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}' sampleapp
+          $ports = docker port sampleapp 8080/tcp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hostPort = ($ports | Select-Object -First 1) -replace '^.*:', ''
           Write-Output "Open your browser: http://localhost:$hostPort"

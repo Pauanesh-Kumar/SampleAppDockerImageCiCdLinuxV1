@@ -36,7 +36,7 @@ The project demonstrates a complete delivery loop:
 | **Problem** | Building, pushing and starting a container by hand after every change is slow and error-prone. |
 | **Task** | Automate build, publish and local deployment of a containerised .NET web application. |
 | **Solution** | Two chained GitHub Actions workflows (build and publish, then deploy) plus a manual rollback workflow. The application is the standard ASP.NET Core MVC template (Home, Privacy and Error pages). |
-| **Use case** | Learning and demonstrating the full path from `git push` to a running container on `http://localhost:8080`. |
+| **Use case** | Learning and demonstrating the full path from `git push` to a running container on `http://localhost:<host-port>`. |
 
 ---
 
@@ -64,8 +64,8 @@ flowchart LR
     CI -->|"docker push :latest"| DH[("Docker Hub<br/>pavnesht24/sampleappdockerimagecicdlinuxv1")]
     CI -->|"workflow_run completed + success"| CD["Workflow 2: CD Deploy<br/>self-hosted runner"]
     DH -->|"docker pull"| CD
-    CD -->|"docker run -p 8080:8080"| C["Container: sampleapp<br/>ASP.NET Core MVC"]
-    U(["Browser"]) -->|"http://localhost:8080"| C
+    CD -->|"docker run -p 8080"| C["Container: sampleapp<br/>ASP.NET Core MVC"]
+    U(["Browser"]) -->|"http://localhost:host-port"| C
 ```
 
 ---
@@ -100,7 +100,7 @@ SampleAppDockerImageCiCdLinuxV1/
 | File | Name | Trigger | Runs on | What it does |
 |---|---|---|---|---|
 | `build-docker.yaml` | Build and Publish Docker Image to Docker Hub | `push`, `workflow_dispatch` | `ubuntu-latest` | Checkout, log in to Docker Hub, `docker build --no-cache`, `docker push :latest`, pull to verify |
-| `deploy-local.yml` | CD - Deploy to Local Machine | `workflow_run` of the build workflow, only when its conclusion is `success` | `self-hosted` | `docker pull`, remove the old container `sampleapp`, `docker run -d -p 8080:8080 --restart unless-stopped` |
+| `deploy-local.yml` | CD - Deploy to Local Machine | `workflow_run` of the build workflow, only when its conclusion is `success` | `self-hosted` | `docker pull`, remove the old container `sampleapp`, and run it with `--restart unless-stopped` |
 | `rollback.yml` | Emergency Rollback | `workflow_dispatch` (manual) | `self-hosted` | Remove `sampleapp`, run image tag `:previous` |
 
 Required repository secrets (Settings, Secrets and variables, Actions):
@@ -118,8 +118,8 @@ Required repository secrets (Settings, Secrets and variables, Actions):
 
 ```powershell
 docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
-docker run -d --name sampleapp -p 8080:8080 pavnesht24/sampleappdockerimagecicdlinuxv1:latest
-Start-Process "http://localhost:8080"
+docker run -d --name sampleapp -p 8080 pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+docker port sampleapp 8080/tcp
 ```
 
 Stop and remove:
@@ -134,7 +134,8 @@ docker rm -f sampleapp
 git clone https://github.com/Pauanesh-Kumar/SampleAppDockerImageCiCdLinuxV1.git
 Set-Location .\SampleAppDockerImageCiCdLinuxV1
 docker build -t sampleapp:local .\SampleAppDockerImageCiCdLinuxV1
-docker run -d --name sampleapp-local -p 8080:8080 sampleapp:local
+docker run -d --name sampleapp-local -p 8080 sampleapp:local
+docker port sampleapp-local 8080/tcp
 ```
 
 ### Option C: run without Docker
@@ -171,6 +172,8 @@ Set-Location C:\actions-runner
 
 Docker Desktop must be running on that machine in Linux containers mode.
 
+By default, Docker selects an available host port for the container. To use a fixed port instead, set the Actions repository variable `APP_HOST_PORT` to an available port. Deploy and rollback both use this setting and print the resulting localhost URL in their job logs.
+
 ### Step 3: Trigger the pipeline
 
 ```powershell
@@ -201,7 +204,7 @@ docker push pavnesht24/sampleappdockerimagecicdlinuxv1:previous
 | Setting | Where | Value |
 |---|---|---|
 | Container port | `Dockerfile` (`EXPOSE`), `docker run -p` | `8080` (the default port of the .NET aspnet images) |
-| Host port | `deploy-local.yml`, `rollback.yml` | `8080` |
+| Host port | Actions repository variable `APP_HOST_PORT` | Docker-assigned by default; set an available port for a fixed URL |
 | Container name | `deploy-local.yml`, `rollback.yml` | `sampleapp` |
 | Restart policy | `deploy-local.yml` | `unless-stopped` |
 | Local development URLs | `launchSettings.json` | `http://localhost:5019`, `https://localhost:7055` |
@@ -214,5 +217,5 @@ docker push pavnesht24/sampleappdockerimagecicdlinuxv1:previous
 
 - The build workflow runs on every `push` event, and the deploy workflow follows each successful build.
 - Only the `latest` tag is published by the build workflow; `previous` is used by the rollback workflow.
-- The container serves HTTP on port 8080. `UseHttpsRedirection()` is present in `Program.cs`, but no HTTPS port is published for the container, so the app is reached over HTTP at `http://localhost:8080`.
+- The container serves HTTP on port 8080. `UseHttpsRedirection()` is present in `Program.cs`, but no HTTPS port is published for the container, so the app is reached over HTTP at the URL printed by the workflow.
 - The build context is the `SampleAppDockerImageCiCdLinuxV1/` project folder; GitHub reads workflows only from the repository-root `.github/workflows` folder.
