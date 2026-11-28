@@ -33,7 +33,7 @@ jobs:
           docker build
           -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest
           -t pavnesht24/sampleappdockerimagecicdlinuxv1:${{ github.sha }}
-          .
+          ./SampleAppDockerImageCiCdLinuxV1
 
       - name: Push to Docker Hub
         run: docker push --all-tags pavnesht24/sampleappdockerimagecicdlinuxv1
