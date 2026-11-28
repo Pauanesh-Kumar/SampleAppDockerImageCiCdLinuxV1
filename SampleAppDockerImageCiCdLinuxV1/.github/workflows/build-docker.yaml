@@ -2,6 +2,7 @@ name: Build and Publish Docker Image to Docker Hub
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -26,13 +27,18 @@ jobs:
           else
             echo "No existing latest image, skipping"
           fi
+
       - name: Build image
-        run: docker build .\sampleappdockerimagecicdlinuxv1 -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest .
+        run: >
+          docker build
+          -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          -t pavnesht24/sampleappdockerimagecicdlinuxv1:${{ github.sha }}
+          .
 
       - name: Push to Docker Hub
-        run: docker push pavnesht24/sampleappdockerimagecicdlinuxv1:latest
-      
-      - name: Verify push
-        run: docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest && echo "Push successful - image live!"
-  
+        run: docker push --all-tags pavnesht24/sampleappdockerimagecicdlinuxv1
 
+      - name: Verify push
+        run: |
+          docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          echo "Push successful - image live!"
