@@ -23,11 +23,11 @@ jobs:
           Write-Output "Starting container with correct port..."
           docker run -d `
             --name sampleapp `
-            -p 8080:8080 `
+            -p 8090:8080 `
             --restart unless-stopped `
             pavnesht24/sampleappdockerimagecicdlinuxv1:latest
 
           Write-Output ""
           Write-Output "IT'S ALIVE!!!"
-          Write-Output "Open your browser → http://localhost:8080"
+          Write-Output "Open your browser → http://localhost:8090"
           Write-Output "Your REAL MVC app is now running!"
