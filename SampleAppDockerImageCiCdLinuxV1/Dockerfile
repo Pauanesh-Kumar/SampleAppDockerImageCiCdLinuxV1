@@ -1,7 +1,7 @@
 # Dockerfile — OFFICIAL MICROSOFT .NET 9 MVC PATTERN (2025)
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
 WORKDIR /app
-EXPOSE 8090
+EXPOSE 8080
 
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
