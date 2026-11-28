@@ -1,9 +1,40 @@
 name: Emergency Rollback
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to roll back to"
+        required: true
+        default: "previous"
+
 jobs:
   rollback:
-    runs-on: self-hosted
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 10
     steps:
-      - run: |
-          docker rm -f sampleapp
-          docker run -d --name sampleapp -p 8090:8080 pavnesht24/sampleappdockerimagecicdlinuxv1:previous
+      - name: Roll back
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $image = "pavnesht24/sampleappdockerimagecicdlinuxv1:${{ github.event.inputs.tag }}"
+          $port  = 8090
+
+          Write-Host "Pulling $image"
+          docker pull $image
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Tag not found on Docker Hub. Running app left untouched."
+            exit 1
+          }
+
+          if (docker ps -aq --filter "name=^sampleapp$") { docker rm -f sampleapp | Out-Null }
+
+          docker run -d --name sampleapp -p "${port}:8080" --restart unless-stopped $image
+          if ($LASTEXITCODE -ne 0) { docker ps -a; exit 1 }
+
+          Start-Sleep -Seconds 5
+          if ((docker inspect -f '{{.State.Running}}' sampleapp) -ne 'true') {
+            docker logs sampleapp --tail 50
+            exit 1
+          }
+          Write-Host "Rolled back to $image at http://localhost:$port"
