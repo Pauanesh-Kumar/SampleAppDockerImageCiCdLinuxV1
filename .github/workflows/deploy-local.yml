@@ -11,23 +11,33 @@ jobs:
     runs-on: self-hosted
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     steps:
-      - name: Deploy — FINAL VERSION THAT WORKS
+      - name: Deploy
         shell: powershell
+        env:
+          APP_HOST_PORT: ${{ vars.APP_HOST_PORT }}
         run: |
           Write-Output "Pulling latest image..."
           docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           Write-Output "Stopping and removing old container..."
-          docker rm -f sampleapp 2>$null
+          $container = docker ps -aq --filter "name=^/sampleapp$"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($container) {
+            docker rm -f sampleapp
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
-          Write-Output "Starting container with correct port..."
+          $portMapping = if ($env:APP_HOST_PORT) { "${env:APP_HOST_PORT}:8080" } else { "8080" }
+
+          Write-Output "Starting container..."
           docker run -d `
             --name sampleapp `
-            -p 8080:8080 `
+            -p $portMapping `
             --restart unless-stopped `
             pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          Write-Output ""
-          Write-Output "IT'S ALIVE!!!"
-          Write-Output "Open your browser → http://localhost:8080"
-          Write-Output "Your REAL MVC app is now running!"
+          $hostPort = docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}' sampleapp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "Open your browser: http://localhost:$hostPort"
