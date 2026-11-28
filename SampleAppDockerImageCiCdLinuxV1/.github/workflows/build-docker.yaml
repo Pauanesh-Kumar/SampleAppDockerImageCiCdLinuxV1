@@ -17,6 +17,15 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Preserve current latest as previous
+        run: |
+          IMAGE=pavnesht24/sampleappdockerimagecicdlinuxv1
+          if docker pull $IMAGE:latest; then
+            docker tag $IMAGE:latest $IMAGE:previous
+            docker push $IMAGE:previous
+          else
+            echo "No existing latest image, skipping"
+          fi
       - name: Build image
         run: docker build .\sampleappdockerimagecicdlinuxv1 -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest .
 
