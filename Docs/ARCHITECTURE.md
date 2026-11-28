@@ -23,7 +23,7 @@ flowchart TB
     GH -->|"job on registered runner"| SR["Self-hosted runner<br/>Windows machine with Docker Desktop"]
     SR -->|"docker pull"| DH
     SR -->|"docker run"| APP["Container sampleapp<br/>port 8080"]
-    User(["Browser user"]) -->|"http://localhost:8080"| APP
+    User(["Browser user"]) -->|"http://localhost:host-port"| APP
     Sec[/"GitHub Secrets<br/>DOCKERHUB_USERNAME, DOCKERHUB_TOKEN"/] -.-> HR
 ```
 
@@ -46,7 +46,7 @@ flowchart TB
             MW --> STAT
         end
     end
-    Browser(["Browser"]) -->|"host 8080 mapped to container 8080"| K
+    Browser(["Browser"]) -->|"host port mapped to container 8080"| K
 ```
 
 ### 2.1 MVC request flow
@@ -71,7 +71,7 @@ Each concept follows the same order: **Definition, Problem, Task, Explanation, S
 - **Task.** Turn `git push` into a running container without manual steps.
 - **Explanation.** Workflow 1 is CI (build and publish). Workflow 2 is CD (deploy). They are chained with the `workflow_run` event, so deployment starts only after a successful build.
 - **Solution.** Two YAML (YAML Ain't Markup Language) files in `.github/workflows/`.
-- **Use case.** Edit `Index.cshtml`, push, and see the new page at `http://localhost:8080` once the pipeline finishes.
+- **Use case.** Edit `Index.cshtml`, push, and open the URL printed by the deploy job once the pipeline finishes.
 - **Code example** (`deploy-local.yml`, trigger section):
 
 ```yaml
@@ -170,7 +170,7 @@ docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
 docker rm -f sampleapp 2>$null
 docker run -d `
   --name sampleapp `
-  -p 8080:8080 `
+  -p 8080 `
   --restart unless-stopped `
   pavnesht24/sampleappdockerimagecicdlinuxv1:latest
 ```
@@ -185,24 +185,17 @@ docker run -d `
 - **Use case.** A new version misbehaves; run the workflow and the earlier image is running again.
 - **Code example:**
 
-```yaml
-name: Emergency Rollback
-on: workflow_dispatch
-jobs:
-  rollback:
-    runs-on: self-hosted
-    steps:
-      - run: |
-          docker rm -f sampleapp
-          docker run -d --name sampleapp -p 8080:8080 pavnesht24/sampleappdockerimagecicdlinuxv1:previous
+```powershell
+docker rm -f sampleapp
+docker run -d --name sampleapp -p 8080 pavnesht24/sampleappdockerimagecicdlinuxv1:previous
 ```
 
 ```mermaid
 flowchart LR
     A["Run Emergency Rollback<br/>(workflow_dispatch)"] --> B["Self-hosted runner"]
     B --> C["docker rm -f sampleapp"]
-    C --> D["docker run -d --name sampleapp<br/>-p 8080:8080 image :previous"]
-    D --> E["Container serves<br/>previous version on :8080"]
+    C --> D["docker run -d --name sampleapp<br/>-p 8080 image :previous"]
+    D --> E["Container serves<br/>previous version on assigned host port"]
 ```
 
 ---
@@ -232,9 +225,9 @@ sequenceDiagram
     R2->>DE: docker pull :latest
     DE->>DH: download image layers
     R2->>DE: docker rm -f sampleapp
-    R2->>DE: docker run -d -p 8080:8080 --restart unless-stopped
+    R2->>DE: docker run -d -p 8080 --restart unless-stopped
     DE->>C: start container
-    Dev->>C: open http://localhost:8080
+    Dev->>C: open URL printed by deploy job
 ```
 
 ### 4.1 Workflow inventory
@@ -268,6 +261,8 @@ GitHub executes only the workflows located in the repository-root `.github/workf
 
 ## 6. Environments and ports
 
+Deploy and rollback let Docker select an available host port by default. Set the Actions repository variable `APP_HOST_PORT` to an available port for a fixed URL; each workflow prints its resulting URL.
+
 ```mermaid
 flowchart LR
     subgraph Dev["Developer machine (dotnet run)"]
@@ -275,7 +270,7 @@ flowchart LR
         D2["https://localhost:7055"]
     end
     subgraph Local["Local deployment (container)"]
-        L1["Host port 8080"] --> L2["Container port 8080"]
+        L1["Assigned or configured host port"] --> L2["Container port 8080"]
     end
     subgraph VS["Visual Studio container profile"]
         V1["ASPNETCORE_HTTP_PORTS 8080"]
@@ -287,7 +282,7 @@ flowchart LR
 |---|---|---|
 | `dotnet run` (profile `http`) | `http://localhost:5019` | HTTP |
 | `dotnet run` (profile `https`) | `https://localhost:7055` and `http://localhost:5019` | HTTPS and HTTP |
-| Deployed container | `http://localhost:8080` | HTTP |
+| Deployed container | `http://localhost:<host-port>` (printed by the workflow) | HTTP |
 | Visual Studio container profile | ports 8080 (HTTP) and 8081 (HTTPS) inside the container | HTTP and HTTPS |
 
 ---
@@ -323,7 +318,7 @@ flowchart TB
 | GitHub to Docker Hub | Image push | Credentials held in GitHub Secrets, used by `docker/login-action` |
 | Docker Hub to local machine | Image pull | Public image pull by the self-hosted runner |
 | GitHub to local machine | Deploy and rollback jobs | Self-hosted runner registered to this repository |
-| Browser to container | HTTP on port 8080 | Docker port mapping |
+| Browser to container | HTTP on the assigned or configured host port | Docker port mapping to container port 8080 |
 
 ---
 
@@ -351,4 +346,4 @@ flowchart TB
 | ADR-004 | Hosted runner builds, self-hosted runner deploys | No cloud hosting cost, uses local Docker | Requires a machine that is on and running the runner |
 | ADR-005 | Chain CD with `workflow_run` | Deploy only after a successful build | Deploy follows every build run |
 | ADR-006 | Publish the `latest` tag, roll back with `previous` | Simplest possible flow | Tags are movable labels |
-| ADR-007 | Publish `-p 8080:8080` with `--restart unless-stopped` | Matches the default aspnet image port; survives restarts | HTTP only on the deployed container |
+| ADR-007 | Publish container port 8080 on an available or configured host port with `--restart unless-stopped` | Avoids host-port conflicts; survives restarts | HTTP only; the default host port may change on redeployment |
