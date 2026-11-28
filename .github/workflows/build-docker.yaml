@@ -2,13 +2,14 @@ name: Build and Publish Docker Image to Docker Hub
 
 on:
   push:
+    branches: [main, master]
   workflow_dispatch:
 
 jobs:
   publish_images:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Log in to Docker Hub
@@ -17,13 +18,27 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push (FINAL)
+      - name: Preserve current latest as previous
         run: |
-          cd SampleAppDockerImageCiCdLinuxV1
-          docker build . --no-cache -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest
-          docker push pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          IMAGE=pavnesht24/sampleappdockerimagecicdlinuxv1
+          if docker pull $IMAGE:latest; then
+            docker tag $IMAGE:latest $IMAGE:previous
+            docker push $IMAGE:previous
+          else
+            echo "No existing latest image, skipping"
+          fi
 
-      - name: Verify
+      - name: Build image
+        run: >
+          docker build
+          -t pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          -t pavnesht24/sampleappdockerimagecicdlinuxv1:${{ github.sha }}
+          .
+
+      - name: Push to Docker Hub
+        run: docker push --all-tags pavnesht24/sampleappdockerimagecicdlinuxv1
+
+      - name: Verify push
         run: |
           docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
-          echo "IT'S ALIVE — YOUR REAL MVC APP IS IN THE IMAGE!"
+          echo "Push successful - image live!"
