@@ -13,21 +13,42 @@ jobs:
     steps:
       - name: Deploy — FINAL VERSION THAT WORKS
         shell: powershell
+        env:
+          DEPLOY_HOST_PORT: ${{ vars.DEPLOY_HOST_PORT }}
         run: |
+          $portMapping = "8080"
+          if ($env:DEPLOY_HOST_PORT) {
+            if ($env:DEPLOY_HOST_PORT -notmatch '^\d{1,5}$' -or [int]$env:DEPLOY_HOST_PORT -lt 1 -or [int]$env:DEPLOY_HOST_PORT -gt 65535) {
+              throw "DEPLOY_HOST_PORT must be a port number between 1 and 65535."
+            }
+            $portMapping = "${env:DEPLOY_HOST_PORT}:8080"
+          }
+
           Write-Output "Pulling latest image..."
           docker pull pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          if ($LASTEXITCODE -ne 0) { throw "Docker pull failed." }
 
           Write-Output "Stopping and removing old container..."
-          docker rm -f sampleapp 2>$null
+          $existing = docker ps -aq --filter "name=^/sampleapp$"
+          if ($LASTEXITCODE -ne 0) { throw "Docker container lookup failed." }
+          if ($existing) {
+            docker rm -f sampleapp
+            if ($LASTEXITCODE -ne 0) { throw "Docker container removal failed." }
+          }
 
           Write-Output "Starting container with correct port..."
           docker run -d `
             --name sampleapp `
-            -p 8080:8080 `
+            -p $portMapping `
             --restart unless-stopped `
             pavnesht24/sampleappdockerimagecicdlinuxv1:latest
+          if ($LASTEXITCODE -ne 0) { throw "Docker container start failed." }
+
+          $publishedPort = docker port sampleapp 8080/tcp
+          if ($LASTEXITCODE -ne 0 -or -not $publishedPort) { throw "Could not determine the published port." }
+          $hostPort = ($publishedPort | Select-Object -First 1) -replace '^.*:', ''
 
           Write-Output ""
           Write-Output "IT'S ALIVE!!!"
-          Write-Output "Open your browser → http://localhost:8080"
+          Write-Output "Open your browser → http://localhost:$hostPort"
           Write-Output "Your REAL MVC app is now running!"
