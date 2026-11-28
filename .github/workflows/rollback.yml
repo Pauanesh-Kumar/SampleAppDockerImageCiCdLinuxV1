@@ -6,4 +6,4 @@ jobs:
     steps:
       - run: |
           docker rm -f sampleapp
-          docker run -d --name sampleapp -p 8080:8080 pavnesht24/sampleappdockerimagecicdlinuxv1:previous
+          docker run -d --name sampleapp -p 8090:8080 pavnesht24/sampleappdockerimagecicdlinuxv1:previous
